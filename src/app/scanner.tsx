@@ -10,7 +10,7 @@ import { searchComicByBarcode, createManualComic } from '@/lib/comic-api';
 import { useComicStore } from '@/lib/comic-store';
 import type { Comic } from '@/lib/types';
 
-const COMIC_VINE_API_KEY = process.env.EXPO_PUBLIC_COMIC_VINE_API_KEY || '';
+const COMIC_VINE_API_KEY = process.env.EXPO_PUBLIC_COMICVINE_API_KEY || '';
 
 type InputMode = 'scan' | 'manual';
 
