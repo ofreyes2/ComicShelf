@@ -9,6 +9,8 @@ interface ComicStore {
   removeComic: (id: string) => void;
   updateComic: (id: string, updates: Partial<Comic>) => void;
   getComicByBarcode: (barcode: string) => Comic | undefined;
+  getComicById: (id: string) => Comic | undefined;
+  toggleFavorite: (id: string) => void;
   clearAll: () => void;
 }
 
@@ -39,6 +41,18 @@ export const useComicStore = create<ComicStore>()(
 
       getComicByBarcode: (barcode) => {
         return get().comics.find((c) => c.barcode === barcode);
+      },
+
+      getComicById: (id) => {
+        return get().comics.find((c) => c.id === id);
+      },
+
+      toggleFavorite: (id) => {
+        set((state) => ({
+          comics: state.comics.map((c) =>
+            c.id === id ? { ...c, isFavorite: !c.isFavorite } : c
+          ),
+        }));
       },
 
       clearAll: () => {

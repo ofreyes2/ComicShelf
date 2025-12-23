@@ -16,6 +16,7 @@ export interface Comic {
   characters: string[];
   addedAt: string;
   notes?: string;
+  isFavorite?: boolean;
 }
 
 export interface ComicVineIssue {

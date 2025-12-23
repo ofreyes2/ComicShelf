@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { BookOpen, Settings } from 'lucide-react-native';
+import { BookOpen, Settings, Star } from 'lucide-react-native';
 import { useColorScheme } from '@/lib/useColorScheme';
 
 export default function TabLayout() {
@@ -31,6 +31,15 @@ export default function TabLayout() {
           title: 'Collection',
           tabBarIcon: ({ color, size }) => (
             <BookOpen size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="favorites"
+        options={{
+          title: 'Favorites',
+          tabBarIcon: ({ color, size }) => (
+            <Star size={size} color={color} />
           ),
         }}
       />

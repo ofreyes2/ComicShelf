@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -14,12 +14,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Trash2,
-  Edit3,
   BookOpen,
   Calendar,
   Users,
   User,
   Barcode,
+  Star,
+  Edit3,
+  Maximize2,
 } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -59,6 +61,7 @@ export default function ComicDetailScreen() {
 
   const comics = useComicStore((s) => s.comics);
   const removeComic = useComicStore((s) => s.removeComic);
+  const toggleFavorite = useComicStore((s) => s.toggleFavorite);
 
   const comic = comics.find((c) => c.id === id);
 
@@ -77,6 +80,7 @@ export default function ComicDetailScreen() {
   }
 
   const hasImage = comic.coverImage && comic.coverImage.length > 0;
+  const isFavorite = comic.isFavorite ?? false;
 
   const handleDelete = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
@@ -95,6 +99,18 @@ export default function ComicDetailScreen() {
         },
       ]
     );
+  };
+
+  const handleToggleFavorite = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    toggleFavorite(comic.id);
+  };
+
+  const handleCoverPress = () => {
+    if (hasImage) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      router.push({ pathname: '/cover/[id]', params: { id: comic.id } });
+    }
   };
 
   const formatDate = (dateStr: string) => {
@@ -149,12 +165,24 @@ export default function ComicDetailScreen() {
                 >
                   <ArrowLeft size={24} color="white" />
                 </Pressable>
-                <Pressable
-                  onPress={handleDelete}
-                  className="w-10 h-10 rounded-full bg-black/30 items-center justify-center active:opacity-80"
-                >
-                  <Trash2 size={20} color="#ef4444" />
-                </Pressable>
+                <View className="flex-row">
+                  <Pressable
+                    onPress={handleToggleFavorite}
+                    className="w-10 h-10 rounded-full bg-black/30 items-center justify-center active:opacity-80 mr-2"
+                  >
+                    <Star
+                      size={20}
+                      color={isFavorite ? '#f59e0b' : 'white'}
+                      fill={isFavorite ? '#f59e0b' : 'transparent'}
+                    />
+                  </Pressable>
+                  <Pressable
+                    onPress={handleDelete}
+                    className="w-10 h-10 rounded-full bg-black/30 items-center justify-center active:opacity-80"
+                  >
+                    <Trash2 size={20} color="#ef4444" />
+                  </Pressable>
+                </View>
               </View>
 
               {/* Cover Image */}
@@ -162,31 +190,48 @@ export default function ComicDetailScreen() {
                 entering={FadeIn.duration(300)}
                 className="items-center pt-4 pb-8"
               >
-                <View
-                  className="rounded-xl overflow-hidden shadow-2xl"
-                  style={{
-                    width: COVER_WIDTH,
-                    height: COVER_HEIGHT,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 10 },
-                    shadowOpacity: 0.5,
-                    shadowRadius: 20,
-                    elevation: 10,
-                  }}
-                >
-                  {hasImage ? (
-                    <Image
-                      source={{ uri: comic.coverImage }}
-                      style={{ width: '100%', height: '100%' }}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <View className="flex-1 bg-zinc-800 items-center justify-center">
-                      <BookOpen size={64} color="#52525b" />
-                      <Text className="text-zinc-500 mt-2">No Cover</Text>
-                    </View>
-                  )}
-                </View>
+                <Pressable onPress={handleCoverPress} className="active:opacity-90">
+                  <View
+                    className="rounded-xl overflow-hidden shadow-2xl"
+                    style={{
+                      width: COVER_WIDTH,
+                      height: COVER_HEIGHT,
+                      shadowColor: '#000',
+                      shadowOffset: { width: 0, height: 10 },
+                      shadowOpacity: 0.5,
+                      shadowRadius: 20,
+                      elevation: 10,
+                    }}
+                  >
+                    {hasImage ? (
+                      <>
+                        <Image
+                          source={{ uri: comic.coverImage }}
+                          style={{ width: '100%', height: '100%' }}
+                          resizeMode="cover"
+                        />
+                        {/* Fullscreen hint */}
+                        <View
+                          style={{
+                            position: 'absolute',
+                            bottom: 8,
+                            right: 8,
+                            backgroundColor: 'rgba(0,0,0,0.5)',
+                            borderRadius: 8,
+                            padding: 6,
+                          }}
+                        >
+                          <Maximize2 size={16} color="white" />
+                        </View>
+                      </>
+                    ) : (
+                      <View className="flex-1 bg-zinc-800 items-center justify-center">
+                        <BookOpen size={64} color="#52525b" />
+                        <Text className="text-zinc-500 mt-2">No Cover</Text>
+                      </View>
+                    )}
+                  </View>
+                </Pressable>
               </Animated.View>
             </SafeAreaView>
           </View>
@@ -198,9 +243,14 @@ export default function ComicDetailScreen() {
           >
             {/* Title */}
             <View className="items-center mb-6">
-              <Text className="text-white text-2xl font-bold text-center">
-                {comic.title}
-              </Text>
+              <View className="flex-row items-center mb-2">
+                {isFavorite && (
+                  <Star size={20} color="#f59e0b" fill="#f59e0b" className="mr-2" />
+                )}
+                <Text className="text-white text-2xl font-bold text-center">
+                  {comic.title}
+                </Text>
+              </View>
               <View className="bg-orange-500/20 px-4 py-1 rounded-full mt-2">
                 <Text className="text-orange-500 font-semibold">
                   Issue #{comic.issueNumber}

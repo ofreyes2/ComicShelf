@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, Pressable, TextInput, ActivityIndicator, Alert, Keyboard } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Pressable, TextInput, ActivityIndicator, Alert, Keyboard, Switch } from 'react-native';
 import { CameraView, useCameraPermissions, BarcodeScanningResult } from 'expo-camera';
 import { useRouter } from 'expo-router';
 import { useMutation } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Scan, Keyboard as KeyboardIcon, X, Search, Flashlight } from 'lucide-react-native';
+import { Scan, Keyboard as KeyboardIcon, X, Search, Flashlight, Repeat } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { searchComicByBarcode, createManualComic } from '@/lib/comic-api';
 import { useComicStore } from '@/lib/comic-store';
-import type { Comic } from '@/lib/types';
 
 const COMIC_VINE_API_KEY = process.env.EXPO_PUBLIC_COMICVINE_API_KEY || '';
 
@@ -23,9 +22,12 @@ export default function ScannerScreen() {
   const [manualIssue, setManualIssue] = useState('');
   const [scanned, setScanned] = useState(false);
   const [torch, setTorch] = useState(false);
+  const [multiScanMode, setMultiScanMode] = useState(false);
+  const [scanCount, setScanCount] = useState(0);
 
   const addComic = useComicStore((s) => s.addComic);
   const getComicByBarcode = useComicStore((s) => s.getComicByBarcode);
+  const getComicById = useComicStore((s) => s.getComicById);
 
   const searchMutation = useMutation({
     mutationFn: async (barcode: string) => {
@@ -37,9 +39,35 @@ export default function ScannerScreen() {
     },
     onSuccess: ({ comic, barcode }) => {
       if (comic) {
+        // Check if this exact comic (by ID) is already in collection
+        const existingById = getComicById(comic.id);
+        if (existingById) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+          Alert.alert(
+            'Already in Collection',
+            `${existingById.title} #${existingById.issueNumber} is already in your collection.`,
+            [
+              {
+                text: 'View',
+                onPress: () => router.push({ pathname: '/comic/[id]', params: { id: existingById.id } })
+              },
+              { text: 'Scan Again', onPress: () => setScanned(false) },
+            ]
+          );
+          return;
+        }
+
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         addComic(comic);
-        router.push({ pathname: '/comic/[id]', params: { id: comic.id } });
+        setScanCount((prev) => prev + 1);
+
+        if (multiScanMode) {
+          // In multi-scan mode, just show a quick confirmation and allow more scanning
+          setScanned(false);
+        } else {
+          // Navigate to the comic detail
+          router.push({ pathname: '/comic/[id]', params: { id: comic.id } });
+        }
       } else {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
         Alert.alert(
@@ -73,7 +101,7 @@ export default function ScannerScreen() {
     setScanned(true);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
-    // Check if already in collection
+    // Check if barcode already in collection
     const existing = getComicByBarcode(data);
     if (existing) {
       Alert.alert(
@@ -191,6 +219,27 @@ export default function ScannerScreen() {
                 >
                   <Flashlight size={24} color="white" />
                 </Pressable>
+              </View>
+
+              {/* Multi-scan toggle */}
+              <View className="mx-6 mt-4 bg-black/40 rounded-2xl px-4 py-3 flex-row items-center justify-between">
+                <View className="flex-row items-center">
+                  <Repeat size={18} color="#f97316" />
+                  <Text className="text-white ml-2">Multi-scan mode</Text>
+                </View>
+                <View className="flex-row items-center">
+                  {multiScanMode && scanCount > 0 && (
+                    <View className="bg-orange-500 rounded-full px-2 py-0.5 mr-2">
+                      <Text className="text-white text-xs font-semibold">{scanCount} added</Text>
+                    </View>
+                  )}
+                  <Switch
+                    value={multiScanMode}
+                    onValueChange={setMultiScanMode}
+                    trackColor={{ false: '#3f3f46', true: '#f97316' }}
+                    thumbColor="white"
+                  />
+                </View>
               </View>
 
               {/* Scanner Frame */}
